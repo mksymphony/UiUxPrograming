@@ -205,3 +205,91 @@ button.button-secondary:hover, a.button-link:hover { background: #f4f4f4; }
     .filter-buttons { gap: 5px; }
     .history-filter { padding: 11px 8px; }
 }
+
+
+/* ==========================================================
+   11주차: 접근성 개선 — 대비, 선택 상태, 초점, 키보드·모바일
+   ========================================================== */
+:root { --focus-strong: #084f7a; --text-muted: #595959; }
+/* 색상뿐 아니라 굵기와 밑줄로 현재 위치·선택 상태를 알려 줍니다. */
+.site-nav .primary-menu a[aria-current="location"] {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 2px;
+}
+.history-filter[aria-pressed="true"] {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 2px;
+}
+.tab[aria-selected="true"] {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+/* 저대비 보조 텍스트도 밝은 카드 위에서 충분히 읽히도록 짙게 표시합니다. */
+.demo-notice, .flow-step .helper, .input-feedback, .history-item p,
+.history-feedback, .history-empty, .history-help, .eyebrow,
+.name-preview, .submit-status, footer, .header-description {
+    color: var(--text-muted);
+}
+.flow-step .input-feedback.is-valid, .complete-message, .complete-title { color: #245c3a; }
+.flow-step .input-feedback.is-invalid, .field-error { color: #9f1f1f; }
+/* 장애가 있는 사용자가 키보드 초점을 쉽게 찾도록 진한 외곽선을 사용합니다. */
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible,
+.site-nav .primary-menu a:focus-visible,
+.menu-toggle:focus-visible, .history-filter:focus-visible,
+.tab:focus-visible {
+    outline: 3px solid var(--focus-strong);
+    outline-offset: 3px;
+}
+/* 첫 Tab에서 나타나는 바로가기. 평소에는 화면 밖으로 가려집니다. */
+.skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 1000;
+    padding: 12px 16px;
+    color: #ffffff;
+    background: #084f7a;
+    border: 2px solid #ffffff;
+    border-radius: 8px;
+    font-weight: 700;
+    transform: translateY(-160%);
+    text-decoration: underline;
+}
+.skip-link:focus-visible { transform: translateY(0); }
+main:focus { outline: none; }
+/* 정보 이미지: 의미를 텍스트로도 제공합니다. */
+.character-figure { margin: 24px 0 0; max-width: 800px; }
+#about .character-figure img { margin-top: 0; }
+.character-figure figcaption { margin-top: 8px; color: var(--text-muted); font-size: 14px; }
+/* 텍스트 설명과 의미가 일치하는 오류/선택 상태 */
+.flow-step input[aria-invalid="true"],
+.flow-step select[aria-invalid="true"],
+.flow-step textarea[aria-invalid="true"] {
+    border: 2px solid #9f1f1f;
+    background-color: #fff4f4;
+}
+.agree-row input[aria-invalid="true"] { outline: 2px solid #9f1f1f; outline-offset: 3px; }
+.history-help { margin: 6px 0 0; font-size: 14px; }
+.history-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.history-empty p { margin: 0 0 6px; }
+.history-empty .button-secondary, .history-empty .button-link { display: inline-block; max-width: 100%; }
+.history-empty [hidden] { display: none !important; }
+/* 비활성화 버튼도 주변과 확실히 구분합니다. */
+.flow-actions button:disabled { background: #dedede; border-color: #b7b7b7; color: #424242; }
+.history-item .history-actions button:disabled { background: #ededed; color: #454545; opacity: 1; }
+/* 움직임 줄이기 설정이 켜져 있으면 부드러운 스크롤을 해제합니다. */
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+@media (max-width: 768px) {
+    .history-empty .button-secondary, .history-empty .button-link { width: 100%; }
+}
+/* 취소 표시도 정상 크기의 글자 대비를 확보합니다. */
+.history-status.is-cancelled { color: #454545; background: #e6e6e6; }

@@ -8,6 +8,7 @@ function activateTab(selectedTab) {
         const active = tab === selectedTab;
         tab.classList.toggle("is-active", active);
         tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
     });
     panels.forEach(function (panel) {
         const active = panel.id === targetId;
@@ -78,17 +79,27 @@ function showStep(step) {
     currentStep = step;
     flowSteps.forEach(function (item) { item.hidden = Number(item.dataset.step) !== step; });
     flowProgress.textContent = (step + 1) + " / 5 · " + stepLabels[step];
+    // 단계가 전환되면 해당 제목으로 키보드 초점을 이동합니다.
+    const currentPanel = Array.from(flowSteps).find(function (item) {
+        return Number(item.dataset.step) === step;
+    });
+    const heading = currentPanel && currentPanel.querySelector("h3");
+    if (heading) heading.focus();
 }
 
 function clearError(element, input) {
     element.textContent = "";
-    if (input) input.classList.remove("has-error");
+    if (input) {
+        input.classList.remove("has-error");
+        input.removeAttribute("aria-invalid");
+    }
 }
 
 function setError(element, input, message) {
     element.textContent = message;
     if (input) {
         input.classList.add("has-error");
+        input.setAttribute("aria-invalid", "true");
         input.focus();
     }
 }
@@ -134,6 +145,7 @@ function updateExtraFeedback() {
 function handleMoreChange() {
     const enabled = requestMoreCheck.checked;
     requestMoreField.hidden = !enabled;
+    requestMoreCheck.setAttribute("aria-expanded", String(enabled));
     requestMoreText.disabled = !enabled;
     requestMoreText.required = enabled;
     if (!enabled) clearError(requestMoreError, requestMoreText);
@@ -165,7 +177,7 @@ function handleUsageChange() {
 }
 
 function handleAgreeChange() {
-    if (agreeCheck.checked) clearError(agreeError);
+    if (agreeCheck.checked) clearError(agreeError, agreeCheck);
     updateReadiness();
 }
 
@@ -181,11 +193,10 @@ function validOptions() {
     }
     clearError(requestMoreError, requestMoreText);
     if (!agreeCheck.checked) {
-        setError(agreeError, null, "시연 안내를 확인하고 체크박스를 선택해 주세요.");
-        agreeCheck.focus();
+        setError(agreeError, agreeCheck, "시연 안내를 확인하고 체크박스를 선택해 주세요.");
         return false;
     }
-    clearError(agreeError);
+    clearError(agreeError, agreeCheck);
     return true;
 }
 
@@ -233,10 +244,14 @@ requestMoreText.addEventListener("input", updateExtraFeedback);
 async function handleRequest(event) {
     event.preventDefault();
     if (isRequested || isSubmitting || currentStep !== 3) return;
-    if (!validName()) { showStep(1); return; }
-    if (!validOptions()) { showStep(2); return; }
+    // 숨겨진 단계의 입력창은 초점을 받을 수 없으므로 먼저 단계를 표시합니다.
+    if (characterNameInput.value.trim().length < 2 || characterNameInput.value.trim().length > 20) {
+        showStep(1); validName(); return;
+    }
+    if (!isFlowReady()) { showStep(2); validOptions(); return; }
 
     isSubmitting = true;
+    requestForm.setAttribute("aria-busy", "true");
     clearError(requestError);
     requestButton.disabled = true;
     backToOptionsButton.disabled = true;
@@ -268,6 +283,7 @@ async function handleRequest(event) {
         submitStatus.classList.add("is-failed");
     } finally {
         isSubmitting = false;
+        requestForm.setAttribute("aria-busy", "false");
         backToOptionsButton.disabled = false;
         requestButton.textContent = isRequested ? "신청 완료" : "신청 확정하기";
         requestButton.disabled = isRequested || !isFlowReady();
@@ -280,6 +296,7 @@ requestForm.addEventListener("submit", handleRequest);
 function restartFlow() {
     isRequested = false;
     isSubmitting = false;
+    requestForm.setAttribute("aria-busy", "false");
     characterNameInput.value = "";
     requestMoreCheck.checked = false;
     requestMoreText.value = "";
@@ -303,7 +320,7 @@ function restartFlow() {
     namePreview.classList.remove("has-value");
     clearError(nameError, characterNameInput);
     clearError(usageError, usageType);
-    clearError(agreeError);
+    clearError(agreeError, agreeCheck);
     clearError(requestError);
     summaryName.textContent = "-";
     summaryUsage.textContent = "-";
@@ -334,6 +351,10 @@ let activeHistoryFilter = "all";
 const historyList = document.querySelector("#historyList");
 const historyFeedback = document.querySelector("#historyFeedback");
 const historyEmpty = document.querySelector("#historyEmpty");
+const historyEmptyText = document.querySelector("#historyEmptyText");
+const historyShowAll = document.querySelector("#historyShowAll");
+const historyStartAction = document.querySelector("#historyStartAction");
+let detailSourceButton = null;
 const historyCount = document.querySelector("#historyCount");
 const historyDetail = document.querySelector("#historyDetail");
 const detailName = document.querySelector("#detailName");
@@ -418,15 +439,17 @@ function renderHistory() {
     historyList.replaceChildren();
     historyCount.textContent = "표시 " + filtered.length + "건 / 전체 " + historyRecords.length + "건";
     historyEmpty.hidden = filtered.length !== 0;
+    historyShowAll.hidden = filtered.length !== 0 || historyRecords.length === 0;
+    historyStartAction.hidden = historyRecords.length !== 0;
     if (filtered.length === 0) {
         if (historyRecords.length === 0) {
-            historyEmpty.textContent = "아직 저장된 신청 내역이 없습니다. '제작 신청'에서 신청 체험을 완료해 보세요.";
+            historyEmptyText.textContent = "아직 저장된 신청 내역이 없습니다. '제작 신청'에서 신청 체험을 완료해 보세요.";
         } else if (query && filter !== "all") {
-            historyEmpty.textContent = "검색어와 선택한 상태에 맞는 결과가 없습니다. 검색어 또는 상태 필터를 변경해 주세요.";
+            historyEmptyText.textContent = "검색어와 선택한 상태에 맞는 결과가 없습니다. 검색어 또는 상태 필터를 변경해 주세요.";
         } else if (query) {
-            historyEmpty.textContent = "검색어에 맞는 결과가 없습니다. 다른 캐릭터 이름으로 검색하거나 '검색 초기화'를 눌러 주세요.";
+            historyEmptyText.textContent = "검색어에 맞는 결과가 없습니다. 다른 캐릭터 이름으로 검색하거나 '검색 초기화'를 눌러 주세요.";
         } else {
-            historyEmpty.textContent = "선택한 상태의 신청 내역이 없습니다. '전체'를 선택하면 다른 상태의 기록을 볼 수 있습니다.";
+            historyEmptyText.textContent = "선택한 상태의 신청 내역이 없습니다. '전체'를 선택하면 다른 상태의 기록을 볼 수 있습니다.";
         }
     }
 
@@ -452,12 +475,14 @@ function renderHistory() {
         detailButton.dataset.action = "detail";
         detailButton.dataset.id = record.id;
         detailButton.textContent = "상세 보기";
+        detailButton.setAttribute("aria-label", "'" + record.name + "' 캐릭터 신청 상세 보기");
         const cancelButton = document.createElement("button");
         cancelButton.type = "button";
         cancelButton.className = "cancel-action";
         cancelButton.dataset.action = "cancel";
         cancelButton.dataset.id = record.id;
         cancelButton.textContent = record.status === "active" ? "체험 취소" : "취소됨";
+        cancelButton.setAttribute("aria-label", "'" + record.name + "' 캐릭터 " + (record.status === "active" ? "체험 취소" : "취소 완료"));
         cancelButton.disabled = record.status !== "active";
         actions.append(detailButton, cancelButton);
         row.append(info, actions);
@@ -475,20 +500,27 @@ function handleHistoryAction(event) {
 
     if (button.dataset.action === "detail") {
         selectedHistoryId = record.id;
+        detailSourceButton = button;
         renderHistoryDetail();
         setHistoryFeedback("'" + record.name + "'의 상세 내용을 열었습니다.", "success");
+        document.querySelector("#closeDetail").focus();
     }
     if (button.dataset.action === "cancel" && record.status === "active") {
         record.status = "cancelled";
         persistHistory();
         setHistoryFeedback("'" + record.name + "' 체험 기록을 취소했습니다. 실제 신청에 영향은 없습니다.", "success");
         renderHistory();
+        // 목록이 다시 만들어지며 클릭한 버튼이 사라지므로 선택된 필터에 초점을 복구합니다.
+        const selectedFilterButton = Array.from(historyFilters).find(function (item) {
+            return item.dataset.filter === activeHistoryFilter;
+        });
+        if (selectedFilterButton) selectedFilterButton.focus();
     }
 }
 
 historySearch.addEventListener("input", function () {
-    setHistoryFeedback("검색 조건에 따라 신청 내역을 표시합니다.");
     renderHistory();
+    setHistoryFeedback("검색 결과 " + historyList.children.length + "건이 표시됩니다. 검색어를 수정하거나 필터를 선택할 수 있습니다.");
 });
 function setActiveHistoryFilter(value) {
     activeHistoryFilter = value;
@@ -501,8 +533,8 @@ function setActiveHistoryFilter(value) {
 historyFilters.forEach(function (button) {
     button.addEventListener("click", function () {
         setActiveHistoryFilter(button.dataset.filter);
-        setHistoryFeedback("'" + button.textContent.trim() + "' 상태의 신청 내역을 표시합니다.");
         renderHistory();
+        setHistoryFeedback("'" + button.textContent.trim() + "' 필터: " + historyList.children.length + "건이 표시됩니다.");
     });
 });
 historyList.addEventListener("click", handleHistoryAction);
@@ -516,6 +548,17 @@ document.querySelector("#closeDetail").addEventListener("click", function () {
     selectedHistoryId = null;
     historyDetail.hidden = true;
     setHistoryFeedback("상세 보기를 닫았습니다.");
+    if (detailSourceButton && detailSourceButton.isConnected) detailSourceButton.focus();
+    else historySearch.focus();
+});
+// 결과가 없을 때도 다음 조작 경로를 제공합니다.
+historyShowAll.addEventListener("click", function () {
+    historySearch.value = "";
+    setActiveHistoryFilter("all");
+    renderHistory();
+    setHistoryFeedback("검색과 필터를 해제했습니다. 전체 " + historyRecords.length + "건을 표시합니다.", "success");
+    const firstButton = historyList.querySelector(".detail-action");
+    (firstButton || historySearch).focus();
 });
 
 // 페이지를 새로 열어도 브라우저에 저장된 내역을 다시 렌더링합니다.
@@ -549,6 +592,10 @@ function setCurrentMenu(sectionId) {
         if (current) link.setAttribute("aria-current", "location");
         else link.removeAttribute("aria-current");
     });
+    const currentLink = primaryLinks.find(function (link) {
+        return link.getAttribute("aria-current") === "location";
+    });
+    document.title = (currentLink ? currentLink.textContent.trim() : "서비스 소개") + " | Virtual Character Studio";
 }
 
 // 스크롤로 방문한 섹션도 현재 위치로 표시합니다.
@@ -583,6 +630,16 @@ function syncFromLocation() {
 
 menuToggle.addEventListener("click", function () {
     setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
+});
+// 11주차: 모바일 메뉴에서 Esc를 누르면 닫고 열기 버튼으로 초점을 복구합니다.
+document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || !primaryNav.classList.contains("is-open")) return;
+    setMenuOpen(false);
+    menuToggle.focus();
+});
+// 첫 Tab의 '본문 바로가기'로 main에 이동하면 실제 초점도 본문으로 보냅니다.
+document.querySelector(".skip-link").addEventListener("click", function () {
+    document.querySelector("#mainContent").focus();
 });
 primaryLinks.forEach(function (link) {
     link.addEventListener("click", function () {
