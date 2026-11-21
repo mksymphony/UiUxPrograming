@@ -293,3 +293,151 @@ main:focus { outline: none; }
 }
 /* 취소 표시도 정상 크기의 글자 대비를 확보합니다. */
 .history-status.is-cancelled { color: #454545; background: #e6e6e6; }
+
+
+/* ===========================================================
+   12주차: 디자인 토큰 + 재사용 버튼 / 아코디언 / 모달 / 데이터 카드
+   =========================================================== */
+:root {
+    --color-primary: #b4232c;
+    --color-primary-dark: #821923;
+    --color-ink: #292929;
+    --color-muted: #595959;
+    --color-surface: #ffffff;
+    --color-soft: #fff5f5;
+    --color-border: #edc7c9;
+    --color-focus: #084f7a;
+    --color-success: #245c3a;
+    --space-1: 6px;
+    --space-2: 12px;
+    --space-3: 18px;
+    --radius-control: 9px;
+}
+
+/* 공통: 버튼의 최소 터치 면적, 정렬, 초점 규칙 */
+.ui-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    max-width: 100%;
+    border-radius: var(--radius-control);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+}
+.ui-button:focus-visible,
+.accordion-trigger:focus-visible,
+.nav-cta:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+}
+.ui-button:disabled { cursor: not-allowed; }
+.ui-button--primary { background: var(--color-primary); border: 1px solid var(--color-primary); color: #fff; }
+.ui-button--primary:hover { background: var(--color-primary-dark); color: #fff; }
+.ui-button--secondary { background: var(--color-surface); border: 1px solid #9f9f9f; color: #3d3d3d; }
+.ui-button--secondary:hover { background: #f5eded; }
+.nav-cta { display: none; text-decoration: none; }
+
+/* 아코디언: 한 가지 스타일/동작을 여러 질문이 공유 */
+.component-title { margin-top: 32px; color: var(--color-primary); }
+.accordion { display: grid; gap: 10px; margin-top: 16px; }
+.accordion-item { border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden; background: var(--color-surface); }
+.accordion-item h4 { margin: 0; font-size: 16px; }
+.accordion-trigger {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    width: 100%; min-height: 52px; padding: 14px 18px;
+    border: 0; background: var(--color-soft); color: var(--color-ink);
+    text-align: left; font: inherit; font-weight: bold; cursor: pointer;
+}
+.accordion-trigger:hover, .accordion-trigger.is-open { background: #ffe8e8; }
+.accordion-trigger.is-open { box-shadow: inset 4px 0 0 var(--color-primary); }
+.accordion-symbol { flex: none; color: var(--color-primary); font-size: 24px; line-height: 1; }
+.accordion-panel { padding: 12px 18px 18px; background: var(--color-surface); }
+.accordion-panel[hidden] { display: none !important; }
+.accordion-panel p { margin: 0; }
+.guide-dialog-trigger { margin-top: 18px; padding: 10px 16px; }
+
+/* 공통 모달: guide / start 에서 같은 컴포넌트를 실행 */
+.ui-dialog {
+    width: min(520px, calc(100% - 30px));
+    max-height: calc(100dvh - 40px);
+    padding: 0;
+    border: 1px solid var(--color-border); border-radius: 16px;
+    background: var(--color-surface); color: var(--color-ink);
+    box-shadow: 0 24px 65px rgba(30, 12, 12, .24);
+}
+.ui-dialog::backdrop { background: rgba(20, 12, 15, .65); }
+.ui-dialog-inner { padding: 24px; overflow-y: auto; }
+.ui-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ui-dialog-head h2 { margin: 0; font-size: 22px; color: var(--color-primary); }
+.ui-dialog-close { flex: 0 0 auto; padding: 8px 12px; }
+.ui-dialog li + li { margin-top: 8px; }
+.dialog-actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+.dialog-actions button { padding: 11px 18px; }
+
+/* 공통 기록 카드 생성 함수가 상태별로 변형 클래스를 적용 */
+.history-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.history-item.ui-record-card {
+    display: flex; flex-direction: column; align-items: stretch;
+    min-width: 0; min-height: 230px; gap: 16px;
+    padding: 20px; border-top: 4px solid var(--color-primary);
+    background: var(--color-surface);
+}
+.history-item.ui-record-card.is-cancelled {
+    border-top-color: #777;
+    background: #f6f6f6;
+}
+.record-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+.record-card-date { color: var(--color-muted); font-size: 12px; }
+.record-card-title { margin: 0; font-size: 18px; }
+.record-card-description { color: var(--color-muted); }
+.history-item.ui-record-card .history-actions { justify-content: stretch; margin-top: auto; }
+.history-item.ui-record-card .history-actions button { flex: 1; min-width: 0; }
+.history-item.ui-record-card.is-cancelled .cancel-action { border-color: #777; color: #3d3d3d; }
+
+/* 교안의 901px 이상 측면 탐색: 링크 ID와 목적지를 유지 */
+@media (min-width: 901px) {
+    header {
+        position: fixed; inset: 0 auto 0 0; z-index: 50;
+        width: 242px; max-width: none; height: 100dvh; overflow-y: auto;
+        padding: 30px 16px; background: #351a20;
+    }
+    header h1 { font-size: 25px; line-height: 1.25; color: #fff; }
+    header .header-description { font-size: 14px; color: #f0d9de; }
+    .nav-cta { display: inline-flex; width: 100%; min-height: 48px; margin: 16px 0 20px; padding: 10px 12px; }
+    .site-nav { display: block; width: 100%; }
+    .site-nav .primary-menu { display: grid; gap: 6px; }
+    .site-nav .primary-menu a { color: #f8e9ee; min-height: 44px; }
+    .site-nav .primary-menu a:hover { color: #fff; background: #62313a; }
+    .site-nav .primary-menu a[aria-current="location"] { background: #882b38; color: #fff; box-shadow: inset 4px 0 0 #f9b6bd; }
+    main, footer {
+        width: calc(100% - 242px); max-width: 1140px;
+        margin: 0 0 0 242px; padding-left: 28px; padding-right: 28px;
+    }
+    main { padding-top: 36px; }
+}
+/* 900px 이하는 기존 링크를 재사용하는 접이식 탐색 */
+@media (min-width: 769px) and (max-width: 900px) {
+    .menu-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: 10px; }
+    .site-nav { display: none; width: 100%; }
+    .site-nav.is-open { display: block; }
+    .site-nav .primary-menu { display: grid; grid-template-columns: 1fr; gap: 6px; }
+    .site-nav .primary-menu a { width: 100%; min-height: 44px; }
+}
+@media (max-width: 700px) {
+    .history-list { grid-template-columns: 1fr; }
+    .history-item.ui-record-card { min-height: 0; }
+    .ui-dialog-inner { padding: 16px; }
+    .ui-dialog-head h2 { font-size: 19px; }
+}
+/* 공통 .ui-button의 display 속성보다 메뉴 반응형 상태가 우선합니다. */
+.menu-toggle.ui-button { display: none; }
+@media (max-width: 900px) {
+    .menu-toggle.ui-button { display: inline-flex; }
+}
+/* 기존 .flow-actions button 규칙보다 보조 버튼 변형을 우선합니다. */
+.flow-actions button.ui-button--secondary { color: #3d3d3d; background: #fff; border-color: #9f9f9f; }
+.flow-actions button.ui-button--secondary:hover { background: #f5eded; }

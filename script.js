@@ -427,6 +427,48 @@ function renderHistoryDetail() {
     historyDetail.hidden = false;
 }
 
+// 12주차: 반복 컴포넌트 팩토리. 모든 기록은 동일한 구조를 공유합니다.
+function createTextElement(tag, className, content) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    element.textContent = content;
+    return element;
+}
+
+function createHistoryCardAction(record, action, label, className) {
+    const button = createTextElement("button", "ui-button ui-button--secondary " + className, label);
+    button.type = "button";
+    button.dataset.action = action;
+    button.dataset.id = record.id;
+    button.setAttribute("aria-label", "'" + record.name + "' 캐릭터 " + label);
+    return button;
+}
+
+function createHistoryCard(record) {
+    const cancelled = record.status === "cancelled";
+    const card = document.createElement("li");
+    card.className = "history-item ui-record-card" + (cancelled ? " is-cancelled" : "");
+
+    const info = document.createElement("div");
+    const top = createTextElement("div", "record-card-top", "");
+    const badge = createTextElement("span", "history-status" + (cancelled ? " is-cancelled" : ""), cancelled ? "취소" : "완료");
+    const date = createTextElement("time", "record-card-date", formatDate(record.createdAt));
+    if (!Number.isNaN(Date.parse(record.createdAt))) date.dateTime = new Date(record.createdAt).toISOString();
+    top.append(badge, date);
+    const title = createTextElement("h3", "record-card-title", record.name);
+    const description = createTextElement("p", "record-card-description", purposeLabels[record.usage] || "활용 목적 정보 없음");
+    info.append(top, title, description);
+
+    const actions = document.createElement("div");
+    actions.className = "history-actions";
+    actions.append(
+        createHistoryCardAction(record, "detail", "상세 보기", "detail-action"),
+        createHistoryCardAction(record, "toggle", cancelled ? "취소 되돌리기" : "체험 취소", "cancel-action")
+    );
+    card.append(info, actions);
+    return card;
+}
+
 function renderHistory() {
     const query = historySearch.value.trim().toLocaleLowerCase("ko-KR");
     const filter = activeHistoryFilter;
@@ -453,40 +495,9 @@ function renderHistory() {
         }
     }
 
+    // 한 건 = 하나의 재사용 카드. 목록의 필터·건수 계산과 분리합니다.
     filtered.forEach(function (record) {
-        const row = document.createElement("li");
-        row.className = "history-item";
-
-        const info = document.createElement("div");
-        const name = document.createElement("h3");
-        name.textContent = record.name;
-        const desc = document.createElement("p");
-        desc.textContent = purposeLabels[record.usage] + " · " + formatDate(record.createdAt);
-        const status = document.createElement("span");
-        status.className = "history-status" + (record.status === "cancelled" ? " is-cancelled" : "");
-        status.textContent = record.status === "active" ? "완료" : "취소";
-        info.append(name, desc, status);
-
-        const actions = document.createElement("div");
-        actions.className = "history-actions";
-        const detailButton = document.createElement("button");
-        detailButton.type = "button";
-        detailButton.className = "detail-action";
-        detailButton.dataset.action = "detail";
-        detailButton.dataset.id = record.id;
-        detailButton.textContent = "상세 보기";
-        detailButton.setAttribute("aria-label", "'" + record.name + "' 캐릭터 신청 상세 보기");
-        const cancelButton = document.createElement("button");
-        cancelButton.type = "button";
-        cancelButton.className = "cancel-action";
-        cancelButton.dataset.action = "cancel";
-        cancelButton.dataset.id = record.id;
-        cancelButton.textContent = record.status === "active" ? "체험 취소" : "취소됨";
-        cancelButton.setAttribute("aria-label", "'" + record.name + "' 캐릭터 " + (record.status === "active" ? "체험 취소" : "취소 완료"));
-        cancelButton.disabled = record.status !== "active";
-        actions.append(detailButton, cancelButton);
-        row.append(info, actions);
-        historyList.append(row);
+        historyList.append(createHistoryCard(record));
     });
     if (selectedHistoryId && !filtered.some(function (record) { return record.id === selectedHistoryId; })) selectedHistoryId = null;
     renderHistoryDetail();
@@ -505,10 +516,11 @@ function handleHistoryAction(event) {
         setHistoryFeedback("'" + record.name + "'의 상세 내용을 열었습니다.", "success");
         document.querySelector("#closeDetail").focus();
     }
-    if (button.dataset.action === "cancel" && record.status === "active") {
-        record.status = "cancelled";
+    if (button.dataset.action === "toggle") {
+        const wasCancelled = record.status === "cancelled";
+        record.status = wasCancelled ? "active" : "cancelled";
         persistHistory();
-        setHistoryFeedback("'" + record.name + "' 체험 기록을 취소했습니다. 실제 신청에 영향은 없습니다.", "success");
+        setHistoryFeedback("'" + record.name + "' 기록을 " + (wasCancelled ? "완료 상태로 복구했습니다." : "취소 상태로 바꿨습니다.") + " 실제 신청에는 영향이 없습니다.", "success");
         renderHistory();
         // 목록이 다시 만들어지며 클릭한 버튼이 사라지므로 선택된 필터에 초점을 복구합니다.
         const selectedFilterButton = Array.from(historyFilters).find(function (item) {
@@ -567,6 +579,56 @@ console.log("Virtual Character Studio - 중간고사 신청 내역 기능 연결
 
 
 // ======================================================
+// 12주차: FAQ 아코디언 / 공통 모달 재사용 이벤트
+// ======================================================
+function setAccordionExpanded(trigger, expanded) {
+    const panel = document.getElementById(trigger.getAttribute("aria-controls"));
+    if (!panel) return;
+    trigger.setAttribute("aria-expanded", String(expanded));
+    trigger.classList.toggle("is-open", expanded);
+    panel.hidden = !expanded;
+    const symbol = trigger.querySelector(".accordion-symbol");
+    if (symbol) symbol.textContent = expanded ? "−" : "＋";
+}
+
+// 이벤트 위임이므로 FAQ 항목을 추가해도 개별 리스너가 필요 없습니다.
+document.querySelectorAll("[data-accordion]").forEach(function (accordion) {
+    accordion.addEventListener("click", function (event) {
+        const trigger = event.target.closest(".accordion-trigger");
+        if (!trigger || !accordion.contains(trigger)) return;
+        setAccordionExpanded(trigger, trigger.getAttribute("aria-expanded") !== "true");
+    });
+});
+
+let dialogOpeningButton = null;
+document.addEventListener("click", function (event) {
+    const openButton = event.target.closest("[data-dialog-open]");
+    if (openButton) {
+        const dialog = document.getElementById(openButton.dataset.dialogOpen);
+        if (dialog && !dialog.open) {
+            dialogOpeningButton = openButton;
+            dialog.showModal();
+        }
+        return;
+    }
+    const closeButton = event.target.closest("[data-dialog-close]");
+    if (closeButton) {
+        const dialog = closeButton.closest("dialog");
+        if (dialog && dialog.open) dialog.close();
+    }
+});
+document.querySelectorAll(".ui-dialog").forEach(function (dialog) {
+    // Escape와 닫기 버튼 모두 동일한 복귀 규칙을 사용합니다.
+    dialog.addEventListener("close", function () {
+        if (dialogOpeningButton && dialogOpeningButton.isConnected) dialogOpeningButton.focus();
+        dialogOpeningButton = null;
+    });
+    dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) dialog.close();
+    });
+});
+
+// ======================================================
 // 10주차: nav + 목록 메뉴 / 현재 위치(aria-current) / 모바일 토글
 // ======================================================
 const menuToggle = document.querySelector("#menuToggle");
@@ -575,7 +637,7 @@ const primaryLinks = Array.from(primaryNav.querySelectorAll("a[href^='#']"));
 const menuSections = primaryLinks.map(function (link) {
     return document.getElementById(link.getAttribute("href").slice(1));
 }).filter(Boolean);
-const mobileMenuMedia = window.matchMedia("(max-width: 768px)");
+const mobileMenuMedia = window.matchMedia("(max-width: 900px)");
 let scrollQueued = false;
 
 function setMenuOpen(open) {
