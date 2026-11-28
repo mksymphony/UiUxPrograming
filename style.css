@@ -441,3 +441,19 @@ main:focus { outline: none; }
 /* 기존 .flow-actions button 규칙보다 보조 버튼 변형을 우선합니다. */
 .flow-actions button.ui-button--secondary { color: #3d3d3d; background: #fff; border-color: #9f9f9f; }
 .flow-actions button.ui-button--secondary:hover { background: #f5eded; }
+
+
+/* 13주차 · 작성 중 임시 저장 / 복구 상태 알림 */
+.draft-notice {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; width: 100%; margin: 12px 0 20px; padding: 14px 16px;
+    color: #245c3a; background: #e7f7ed; border: 1px solid #a6d7b8; border-radius: 12px;
+}
+.draft-notice[hidden] { display: none !important; }
+.draft-notice p { flex: 1 1 240px; margin: 0; font-weight: 600; }
+.draft-notice .ui-button { flex: 0 1 auto; padding: 10px 14px; white-space: normal; }
+.draft-notice.is-error { color: #8b2424; background: #fff0f0; border-color: #e6b5b5; }
+@media (max-width: 768px) {
+    .draft-notice { flex-direction: column; align-items: stretch; }
+    .draft-notice .ui-button { width: 100%; }
+}

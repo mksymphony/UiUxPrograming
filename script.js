@@ -75,7 +75,7 @@ let currentStep = 0;
 let isRequested = false;
 let isSubmitting = false;
 
-function showStep(step) {
+function showStep(step, save = true) {
     currentStep = step;
     flowSteps.forEach(function (item) { item.hidden = Number(item.dataset.step) !== step; });
     flowProgress.textContent = (step + 1) + " / 5 · " + stepLabels[step];
@@ -85,6 +85,8 @@ function showStep(step) {
     });
     const heading = currentPanel && currentPanel.querySelector("h3");
     if (heading) heading.focus();
+    // 완료한 신청은 임시 저장하지 않습니다. 복구 시에는 저장하지 않습니다.
+    if (save && step <= 3 && !isRequested) saveDraft();
 }
 
 function clearError(element, input) {
@@ -103,6 +105,108 @@ function setError(element, input, message) {
         input.focus();
     }
 }
+
+// ======================================================
+// 13주차: sessionStorage 임시 저장 / 새로고침 복구
+// localStorage 신청 내역과 분리하여 현재 탭의 작성 중 상태만 보관합니다.
+// ======================================================
+const DRAFT_KEY = "virtual-character-studio-week13-draft-v1";
+const draftNotice = document.querySelector("#draftNotice");
+const draftStatus = document.querySelector("#draftStatus");
+const draftDiscard = document.querySelector("#draftDiscard");
+
+function setDraftMessage(message, failed = false) {
+    draftNotice.hidden = !message;
+    draftStatus.textContent = message;
+    draftNotice.classList.toggle("is-error", failed);
+    // 버튼은 보관/복구한 입력이 있을 때만 표시합니다.
+    draftDiscard.hidden = !message || failed;
+}
+
+function getDraftValues() {
+    return {
+        version: 1,
+        name: characterNameInput.value,
+        usage: usageType.value,
+        moreChecked: requestMoreCheck.checked,
+        moreText: requestMoreText.value,
+        agreed: agreeCheck.checked,
+        step: currentStep
+    };
+}
+
+function hasDraftInput(draft) {
+    return Boolean(draft.name.trim() || draft.usage || draft.moreChecked || draft.moreText.trim() || draft.agreed);
+}
+
+function clearDraft() {
+    try { sessionStorage.removeItem(DRAFT_KEY); }
+    catch (error) { console.warn("임시 기록 삭제 실패", error); }
+    setDraftMessage("");
+}
+
+function saveDraft() {
+    if (isRequested || currentStep > 3) return;
+    const draft = getDraftValues();
+    if (!hasDraftInput(draft)) { clearDraft(); return; }
+    try {
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        setDraftMessage("작성 중인 내용을 이 탭에 임시 보관하고 있어요. 새로고침해도 이어서 작성할 수 있습니다.");
+    } catch (error) {
+        console.warn("임시 기록 저장 실패", error);
+        setDraftMessage("임시 저장을 할 수 없습니다. 새로고침하면 작성 내용이 사라질 수 있습니다.", true);
+    }
+}
+
+function readDraft() {
+    try {
+        const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+        if (!draft || draft.version !== 1 || typeof draft.name !== "string" ||
+            typeof draft.usage !== "string" || typeof draft.moreText !== "string") return null;
+        return draft;
+    } catch (error) {
+        console.warn("임시 기록 읽기 실패", error);
+        return null;
+    }
+}
+
+function restoreDraft() {
+    const draft = readDraft();
+    if (!draft || !hasDraftInput(draft)) return;
+
+    characterNameInput.value = draft.name.slice(0, 20);
+    usageType.value = Object.prototype.hasOwnProperty.call(purposeLabels, draft.usage) ? draft.usage : "";
+    requestMoreCheck.checked = draft.moreChecked === true;
+    requestMoreText.value = draft.moreText.slice(0, 150);
+    agreeCheck.checked = draft.agreed === true;
+
+    // 입력값과 함께 글자 수, 숨김/disabled, 조건 문구, 버튼 상태를 다시 맞춥니다.
+    handleNameInput();
+    handleMoreChange();
+    handleUsageChange();
+    handleAgreeChange();
+    const nameValid = characterNameInput.value.trim().length >= 2;
+    const optionsValid = isFlowReady();
+    const requestedStep = Number.isInteger(draft.step) && draft.step >= 0 && draft.step <= 3 ? draft.step : 0;
+    const restoredStep = !nameValid && requestedStep > 1 ? 1 : (!optionsValid && requestedStep > 2 ? 2 : requestedStep);
+    if (restoredStep === 3) showSummary();
+    showStep(restoredStep, false);
+    setDraftMessage("작성하던 내용을 복구했어요. " + (restoredStep + 1) + "/5 단계부터 이어서 작성하세요.");
+}
+
+// 이벤트 위임: 입력/선택 사항을 바꿀 때마다 최신 임시값 보관
+const draftFields = [characterNameInput, usageType, requestMoreCheck, requestMoreText, agreeCheck];
+draftFields.forEach(function (field) {
+    field.addEventListener("input", saveDraft);
+    field.addEventListener("change", saveDraft);
+});
+
+draftDiscard.addEventListener("click", function () {
+    if (isSubmitting) return;
+    restartFlow();
+    setDraftMessage("임시 작성 내용을 지웠습니다. 새 캐릭터 신청을 처음부터 진행할 수 있습니다.");
+    draftDiscard.hidden = true;
+});
 
 // 6주차 input 이벤트 유지 + 9주차 최소 2자 실시간 검증
 function handleNameInput() {
@@ -255,6 +359,7 @@ async function handleRequest(event) {
     clearError(requestError);
     requestButton.disabled = true;
     backToOptionsButton.disabled = true;
+    draftDiscard.disabled = true;
     requestButton.textContent = "제출 중...";
     submitStatus.textContent = "시연 신청을 처리하고 있습니다. 중복 제출은 차단됩니다.";
     submitStatus.classList.add("is-pending");
@@ -274,6 +379,7 @@ async function handleRequest(event) {
         completeMessage.textContent = "'" + characterNameInput.value.trim() + "' 캐릭터의 '" + purposeLabels[usageType.value] + "' 활용 신청 체험이 완료되었습니다.";
         saveCompletedHistory(characterNameInput.value.trim(), usageType.value,
             requestMoreCheck.checked ? requestMoreText.value.trim() : "");
+        clearDraft(); // 최종 성공 시 임시 내용만 삭제하고 완료 내역은 유지
         submitStatus.textContent = "";
         showStep(4);
     } catch (error) {
@@ -285,6 +391,7 @@ async function handleRequest(event) {
         isSubmitting = false;
         requestForm.setAttribute("aria-busy", "false");
         backToOptionsButton.disabled = false;
+        draftDiscard.disabled = false;
         requestButton.textContent = isRequested ? "신청 완료" : "신청 확정하기";
         requestButton.disabled = isRequested || !isFlowReady();
         submitStatus.classList.remove("is-pending");
@@ -294,6 +401,8 @@ requestForm.addEventListener("submit", handleRequest);
 
 // 다시 시작: 이름·선택·동의·오류·미리보기·버튼·단계 모두 초기화합니다.
 function restartFlow() {
+    if (isSubmitting) return;
+    clearDraft();
     isRequested = false;
     isSubmitting = false;
     requestForm.setAttribute("aria-busy", "false");
@@ -731,3 +840,6 @@ function initializeNavigation() {
 window.addEventListener("load", initializeNavigation);
 window.requestAnimationFrame(initializeNavigation);
 console.log("Virtual Character Studio - 10주차 탐색/모바일 메뉴/상태 필터 연결 완료");
+
+// 13주차: 화면의 이벤트/기본 상태 준비가 끝난 뒤 복구를 한 번만 실행합니다.
+restoreDraft();

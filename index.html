@@ -123,6 +123,11 @@
             <h2>캐릭터 제작 신청</h2>
             <p class="week9-notice">9주차 개선: 조건부 요청사항 · 실시간 검증 · 제출 중 상태 · 실패 후 재시도</p>
             <p class="demo-notice">수업 과제용 시연 기능입니다. 실제 신청이 접수되거나 서버로 전송되지는 않습니다.</p>
+            <!-- 13주차: 작성 중 임시 저장 / 새로고침 복구 / 초기화 안내 -->
+            <div id="draftNotice" class="draft-notice" hidden>
+                <p id="draftStatus" role="status" aria-live="polite"></p>
+                <button type="button" id="draftDiscard" class="ui-button ui-button--secondary">임시 내용 지우고 처음부터 시작</button>
+            </div>
             <p class="flow-progress" id="flowProgress" aria-live="polite">1 / 5 · 시작</p>
 
             <!-- 1단계: 시작 -->
