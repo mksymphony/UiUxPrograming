@@ -121,14 +121,22 @@
         <!-- 7주차: 시작 → 입력 → 선택 → 확인 → 완료 (5단계) -->
         <section id="request">
             <h2>캐릭터 제작 신청</h2>
-            <p class="week9-notice">9주차 개선: 조건부 요청사항 · 실시간 검증 · 제출 중 상태 · 실패 후 재시도</p>
+            <p class="request-lead">이름 입력 → 활용 목적 선택 → 내용 확인 순서로 진행해요. 작성 중에는 새로고침해도 이어서 작성할 수 있습니다.</p>
             <p class="demo-notice">수업 과제용 시연 기능입니다. 실제 신청이 접수되거나 서버로 전송되지는 않습니다.</p>
             <!-- 13주차: 작성 중 임시 저장 / 새로고침 복구 / 초기화 안내 -->
             <div id="draftNotice" class="draft-notice" hidden>
                 <p id="draftStatus" role="status" aria-live="polite"></p>
                 <button type="button" id="draftDiscard" class="ui-button ui-button--secondary">임시 내용 지우고 처음부터 시작</button>
             </div>
-            <p class="flow-progress" id="flowProgress" aria-live="polite">1 / 5 · 시작</p>
+            <!-- 14주차: 현재 위치와 완료한 단계를 글자와 모양으로 구분 -->
+            <ol class="flow-stepper" id="flowStepper" aria-label="캐릭터 제작 신청 단계">
+                <li class="is-current" aria-current="step"><span class="stepper-number">1</span><span class="stepper-label">시작</span></li>
+                <li><span class="stepper-number">2</span><span class="stepper-label">이름 입력</span></li>
+                <li><span class="stepper-number">3</span><span class="stepper-label">목적 선택</span></li>
+                <li><span class="stepper-number">4</span><span class="stepper-label">내용 확인</span></li>
+                <li><span class="stepper-number">5</span><span class="stepper-label">완료</span></li>
+            </ol>
+            <p class="flow-progress" id="flowProgress" aria-live="polite">현재 단계: 1 / 5 · 시작</p>
 
             <!-- 1단계: 시작 -->
             <div class="flow-step" data-step="0" id="step-start">
@@ -136,7 +144,7 @@
                 <p>이름을 적고 캐릭터 활용 목적을 선택한 뒤, 신청 내용을 확인할 수 있습니다.</p>
                 <div class="flow-actions">
                     <button class="ui-button" type="button" id="requestStart">제작 신청 시작하기</button>
-                    <button type="button" class="ui-button--secondary" data-dialog-open="prepDialog">신청 전 준비물 확인</button>
+                    <button type="button" class="ui-button ui-button--secondary" data-dialog-open="prepDialog">신청 전 준비물 확인</button>
                 </div>
             </div>
 
@@ -150,7 +158,7 @@
                 <p class="name-preview" id="namePreview">캐릭터 이름 미리보기: 미입력</p>
                 <p class="field-error" id="nameError" role="alert"></p>
                 <div class="flow-actions">
-                    <button type="button" class="button-secondary ui-button" id="backToStart">이전</button>
+                    <button type="button" class="button-secondary ui-button" id="backToStart">신청 시작 화면으로</button>
                     <button class="ui-button" type="button" id="nextName">활용 목적 선택하기</button>
                 </div>
             </div>
@@ -188,7 +196,7 @@
                 <p class="agree-message" id="agreeMessage" aria-live="polite">안내를 확인해야 다음 단계로 이동할 수 있습니다.</p>
                 <p class="field-error" id="agreeError" role="alert"></p>
                 <div class="flow-actions">
-                    <button type="button" class="button-secondary ui-button" id="backToName">이전</button>
+                    <button type="button" class="button-secondary ui-button" id="backToName">이름 수정하기</button>
                     <button class="ui-button" type="button" id="nextOptions">내용 확인하기</button>
                 </div>
             </div>
@@ -204,12 +212,17 @@
                     <div><dt>안내 확인</dt><dd id="summaryAgree">-</dd></div>
                 </dl>
                 <form id="request-form" novalidate aria-busy="false">
-                    <label class="test-mode-label" for="simulateFailureCheck">
-                        <input type="checkbox" id="simulateFailureCheck">
-                        <span>과제 테스트: 이번 제출을 한 번 실패시키기 (입력 유지·재시도 확인용)</span>
-                    </label>
+                    <!-- 14주차: 일반 사용 흐름에서 기술적 실패 시뮬레이션을 숨기되 QA 기능은 보존 -->
+                    <details class="qa-details">
+                        <summary>개발·QA용 테스트 기능 (선택)</summary>
+                        <p>수업 과제에서 오류 발생 후 재시도를 확인할 때만 사용하세요. 일반적인 신청 체험에서는 선택할 필요가 없습니다.</p>
+                        <label class="test-mode-label" for="simulateFailureCheck">
+                            <input type="checkbox" id="simulateFailureCheck">
+                            <span>이번 제출을 한 번 실패시키고 재시도 동작 확인하기</span>
+                        </label>
+                    </details>
                     <div class="flow-actions">
-                        <button type="button" class="button-secondary ui-button" id="backToOptions">이전 · 수정하기</button>
+                        <button type="button" class="button-secondary ui-button" id="backToOptions">활용 목적 수정하기</button>
                         <button class="ui-button" type="submit" id="requestButton" disabled>신청 확정하기</button>
                     </div>
                 </form>

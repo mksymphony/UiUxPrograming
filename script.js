@@ -35,6 +35,7 @@ tabs.forEach(function (tab, index) {
 // 7주차: 사용자 흐름. 0=시작, 1=입력, 2=선택, 3=확인, 4=완료
 const flowSteps = document.querySelectorAll(".flow-step");
 const flowProgress = document.querySelector("#flowProgress");
+const flowStepperItems = document.querySelectorAll("#flowStepper > li");
 const characterNameInput = document.querySelector("#characterName");
 const nameCount = document.querySelector("#nameCount");
 const namePreview = document.querySelector("#namePreview");
@@ -78,7 +79,13 @@ let isSubmitting = false;
 function showStep(step, save = true) {
     currentStep = step;
     flowSteps.forEach(function (item) { item.hidden = Number(item.dataset.step) !== step; });
-    flowProgress.textContent = (step + 1) + " / 5 · " + stepLabels[step];
+    flowProgress.textContent = "현재 단계: " + (step + 1) + " / 5 · " + stepLabels[step];
+    flowStepperItems.forEach(function (item, index) {
+        item.classList.toggle("is-current", index === step);
+        item.classList.toggle("is-completed", index < step);
+        if (index === step) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
+    });
     // 단계가 전환되면 해당 제목으로 키보드 초점을 이동합니다.
     const currentPanel = Array.from(flowSteps).find(function (item) {
         return Number(item.dataset.step) === step;

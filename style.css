@@ -457,3 +457,56 @@ main:focus { outline: none; }
     .draft-notice { flex-direction: column; align-items: stretch; }
     .draft-notice .ui-button { width: 100%; }
 }
+
+
+/* ================================================================
+   14주차 · 신청 사용성 개선
+   문제 1: 개발용 문구와 오류 테스트 항목이 일반 사용자 흐름에 노출됨
+   문제 2: '이전' 버튼 및 텍스트만 있는 1/5 표시는 위치·이동 목적이 불명확함
+   ================================================================ */
+.request-lead { max-width: 780px; margin: 0 0 12px; color: #444; font-size: 16px; }
+
+/* 단계는 숫자/글자/테두리로 표시하며, 조작 가능한 버튼처럼 보이지 않게 합니다. */
+.flow-stepper {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;
+    margin: 20px 0 10px; padding: 0; list-style: none;
+}
+.flow-stepper li {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    min-width: 0; gap: 6px; padding: 12px 6px;
+    border: 1px solid #e7d3d6; border-radius: 12px;
+    background: #fafafa; color: #555; text-align: center;
+    font-size: 14px; font-weight: 700;
+}
+.stepper-number {
+    display: grid; place-items: center; flex: 0 0 auto;
+    width: 34px; height: 34px; border: 2px solid #adadad;
+    border-radius: 50%; background: #fff; color: #333;
+    font-size: 15px; line-height: 1;
+}
+.stepper-label { line-height: 1.35; overflow-wrap: anywhere; }
+.flow-stepper li.is-current {
+    border: 2px solid #b4232c; padding: 11px 5px;
+    background: #fff0f0; color: #821923;
+}
+.flow-stepper li.is-current .stepper-number { border-color: #b4232c; background: #b4232c; color: #fff; }
+.flow-stepper li.is-completed { border-color: #b8d2bf; background: #eaf5ed; color: #245c3a; }
+.flow-stepper li.is-completed .stepper-number { border-color: #245c3a; color: #245c3a; }
+.flow-progress { margin-top: 4px; }
+
+/* 실사용자에게는 제출 실패 시뮬레이션을 기본적으로 접힌 영역으로 제공. */
+.qa-details { margin-bottom: 16px; padding: 12px 14px; border: 1px dashed #c7aeb0; border-radius: 10px; background: #fff; }
+.qa-details summary { cursor: pointer; color: #4b4244; font-size: 14px; font-weight: 700; }
+.qa-details summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.qa-details p { margin: 12px 0; color: #4a4a4a; font-size: 14px; }
+.qa-details .test-mode-label { margin-top: 12px; }
+
+@media (max-width: 600px) {
+    .flow-stepper { gap: 5px; margin-top: 16px; }
+    .flow-stepper li { padding: 10px 1px; }
+    .flow-stepper li.is-current { padding: 9px 0; }
+    .flow-stepper .stepper-label { display: none; }
+    .stepper-number { width: 30px; height: 30px; font-size: 14px; }
+    .flow-actions .ui-button { width: 100%; }
+    .flow-actions .button-link { width: 100%; }
+}
